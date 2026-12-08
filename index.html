@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Győr Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --text-color: #ffffff;
+      --shadow: 0 1px 4px rgba(0, 0, 0, 0.48), 0 2px 10px rgba(0, 0, 0, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #141c24;
+      color: var(--text-color);
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+      text-shadow: var(--shadow);
+    }
+
+    /* Fullscreen Photo Background Layers */
+    .bg-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: linear-gradient(165deg, #273444 0%, #3b4a59 42%, #1d2833 100%);
+    }
+
+    .bg-fallback-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 1;
+      z-index: 0;
+    }
+
+    .bg-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center center;
+      opacity: 0;
+      transition: opacity 1s ease-in;
+      z-index: 1;
+    }
+
+    .bg-layer.active {
+      opacity: 1;
+    }
+
+    /* Vignette + gentle top/bottom legibility gradient */
+    .bg-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 48%, rgba(0, 0, 0, 0.34) 100%),
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.34) 0%, rgba(0, 0, 0, 0.12) 40%, rgba(0, 0, 0, 0.08) 72%, rgba(0, 0, 0, 0.45) 100%);
+    }
+
+    /* Main 1280x800 Canvas */
+    .canvas {
+      position: relative;
+      z-index: 3;
+      width: 100vw;
+      height: 100vh;
+      cursor: pointer;
+    }
+
+    /* Block 1: Datetime (Top Left) */
+    .block-datetime {
+      position: absolute;
+      left: 2.8%;
+      top: 6.4%;
+      width: 30%;
+    }
+
+    .clock-time {
+      font-size: clamp(64px, 9.5vw, 146px);
+      font-weight: 300;
+      line-height: 0.94;
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock-date {
+      margin-top: 2.2vh;
+      font-size: clamp(20px, 2.75vw, 44px);
+      font-weight: 400;
+      line-height: 1.2;
+      opacity: 0.96;
+    }
+
+    /* Block 2: Weather (Top Right) */
+    .block-weather {
+      position: absolute;
+      left: 35.5%;
+      top: 6.4%;
+      width: 61.5%;
+    }
+
+    .weather-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 2vw;
+    }
+
+    .weather-current {
+      min-width: 24%;
+      flex-shrink: 0;
+    }
+
+    .weather-current-main {
+      display: flex;
+      align-items: center;
+      gap: 0.9vw;
+    }
+
+    .current-temp {
+      font-size: clamp(34px, 4.5vw, 72px);
+      font-weight: 300;
+      line-height: 1;
+    }
+
+    .current-icon svg {
+      width: clamp(38px, 4.5vw, 68px);
+      height: clamp(38px, 4.5vw, 68px);
+      display: block;
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.38));
+    }
+
+    .weather-feels {
+      margin-top: 1vh;
+      font-size: clamp(12px, 1.35vw, 21px);
+      font-weight: 400;
+      opacity: 0.94;
+    }
+
+    .weather-desc {
+      margin-top: 0.5vh;
+      font-size: clamp(12px, 1.35vw, 21px);
+      font-weight: 400;
+      opacity: 0.94;
+    }
+
+    .weather-divider {
+      width: 1px;
+      align-self: stretch;
+      background: rgba(255, 255, 255, 0.24);
+      margin-top: 0.4vh;
+    }
+
+    .forecast-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.5vw;
+      text-align: center;
+    }
+
+    .forecast-day {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.7vh;
+    }
+
+    .forecast-label {
+      font-size: clamp(13px, 1.45vw, 22px);
+      font-weight: 400;
+      opacity: 0.95;
+    }
+
+    .forecast-icon svg {
+      width: clamp(28px, 3.2vw, 48px);
+      height: clamp(28px, 3.2vw, 48px);
+      display: block;
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
+    }
+
+    .forecast-precip {
+      font-size: clamp(11px, 1.1vw, 17px);
+      font-weight: 400;
+      opacity: 0.88;
+      min-height: 1.3em;
+    }
+
+    .forecast-temps {
+      font-size: clamp(13px, 1.45vw, 22px);
+      font-weight: 400;
+      white-space: nowrap;
+    }
+
+    .forecast-low {
+      opacity: 0.75;
+      margin-left: 0.35vw;
+    }
+
+    .weather-extras {
+      margin-top: 2.6vh;
+      padding-top: 1.5vh;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1vw;
+    }
+
+    .extra-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45vh;
+      min-width: 0;
+    }
+
+    .extra-label {
+      display: flex;
+      align-items: center;
+      gap: 0.4vw;
+      font-size: clamp(11px, 1.15vw, 18px);
+      font-weight: 400;
+      opacity: 0.86;
+      white-space: nowrap;
+    }
+
+    .extra-label svg {
+      width: clamp(13px, 1.25vw, 19px);
+      height: clamp(13px, 1.25vw, 19px);
+      flex-shrink: 0;
+      opacity: 0.9;
+    }
+
+    .extra-val {
+      font-size: clamp(12px, 1.3vw, 20px);
+      font-weight: 400;
+      white-space: nowrap;
+    }
+
+    /* Block 3: Live Győr Precipitation Radar (Bottom Left, full Calendar height, half width) */
+    .block-radar {
+      position: absolute;
+      left: 2.6%;
+      bottom: 11.4%;
+      width: 19.5%;
+      height: 35vh;
+      background: rgba(12, 18, 26, 0.24);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 6px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .radar-time-badge {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      z-index: 7;
+      pointer-events: none;
+      font-size: 10.5px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(12, 18, 26, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.94);
+      text-shadow: none;
+      white-space: nowrap;
+    }
+
+    .radar-map {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      border-radius: 9px;
+      overflow: hidden;
+      background: rgba(10, 16, 24, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .radar-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    #radarBaseLayer {
+      opacity: 0.68;
+      filter: contrast(1.08) saturate(1.06);
+    }
+
+    #radarRainLayer {
+      opacity: 0.88;
+    }
+
+    .radar-tile {
+      position: absolute;
+      width: 256px;
+      height: 256px;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .radar-tile-512 {
+      position: absolute;
+      width: 512px;
+      height: 512px;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .radar-pin-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    .radar-gyor-pin {
+      position: absolute;
+      transform: translate(-50%, -92%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .radar-gyor-pin svg {
+      width: 26px;
+      height: 26px;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
+    }
+
+    .radar-legend {
+      position: absolute;
+      left: 7px;
+      bottom: 7px;
+      z-index: 7;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(12, 18, 26, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 10px;
+      font-weight: 500;
+      text-shadow: none;
+    }
+
+    .radar-legend-bar {
+      width: 48px;
+      height: 5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #42a5f5 0%, #66bb6a 35%, #ffee58 62%, #ef5350 84%, #f48fb1 100%);
+    }
+
+    /* Right Column Stack: Bins Info + Hungarian Monthly Calendar */
+    .right-stack {
+      position: absolute;
+      right: 2.6%;
+      bottom: 11.4%;
+      width: 39%;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9vh;
+    }
+
+    /* Block 4A: GYHG Waste Bin Widget (above Calendar) */
+    .block-bins {
+      width: 100%;
+      background: rgba(12, 18, 26, 0.24);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 0.9vh 1.2vw;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 0.65vh;
+    }
+
+    .block-bins.urgent {
+      background: rgba(46, 26, 10, 0.36);
+      border-color: rgba(255, 193, 94, 0.58);
+    }
+
+    .bins-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.8vw;
+    }
+
+    .bins-status {
+      display: flex;
+      align-items: center;
+      gap: 0.45vw;
+      font-size: clamp(12px, 1.22vw, 18px);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .bins-status svg {
+      width: clamp(15px, 1.35vw, 20px);
+      height: clamp(15px, 1.35vw, 20px);
+      flex-shrink: 0;
+    }
+
+    .block-bins.urgent .bins-status {
+      color: #ffd57e;
+    }
+
+    .bins-when {
+      font-size: clamp(11.5px, 1.1vw, 17px);
+      font-weight: 400;
+      opacity: 0.84;
+      white-space: nowrap;
+    }
+
+    .bins-list {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5vw;
+      font-size: clamp(11.5px, 1.15vw, 17px);
+    }
+
+    .bins-next-label {
+      opacity: 0.78;
+      font-weight: 400;
+    }
+
+    .bin-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4vw;
+      padding: 0.28vh 0.7vw;
+      border-radius: 999px;
+      font-size: clamp(11.5px, 1.15vw, 17px);
+      font-weight: 500;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+    }
+
+    .bin-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      flex-shrink: 0;
+    }
+
+    /* Block 4B: Hungarian Monthly Calendar */
+    .block-calendar {
+      width: 100%;
+      background: rgba(12, 18, 26, 0.24);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 1.15vh 1.2vw 0.95vh;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
+    }
+
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-bottom: 0.75vh;
+      margin-bottom: 0.75vh;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .cal-title {
+      font-size: clamp(14px, 1.45vw, 22px);
+      font-weight: 500;
+      letter-spacing: 0.01em;
+    }
+
+    .cal-week-num {
+      font-size: clamp(11px, 1vw, 15px);
+      font-weight: 400;
+      opacity: 0.72;
+    }
+
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      margin-bottom: 0.45vh;
+      gap: 0.2vw;
+    }
+
+    .cal-weekday {
+      font-size: clamp(9.5px, 0.88vw, 13.5px);
+      font-weight: 500;
+      opacity: 0.8;
+      white-space: nowrap;
+    }
+
+    .cal-weekday.weekend {
+      color: rgba(255, 218, 190, 0.88);
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      row-gap: 0.28vh;
+      column-gap: 0.2vw;
+    }
+
+    .cal-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: clamp(21px, 3.05vh, 32px);
+    }
+
+    .cal-day-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: clamp(22px, 2.15vw, 31px);
+      height: clamp(22px, 2.15vw, 31px);
+      border-radius: 50%;
+      font-size: clamp(12px, 1.2vw, 18px);
+      font-weight: 400;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cal-cell.other-month .cal-day-num {
+      opacity: 0.3;
+    }
+
+    .cal-cell.weekend:not(.other-month):not(.today):not(.holiday) .cal-day-num {
+      color: rgba(255, 224, 200, 0.9);
+    }
+
+    .cal-cell.holiday:not(.today) .cal-day-num {
+      color: #ff6b6b;
+      font-weight: 700;
+      background: rgba(255, 70, 70, 0.22);
+      border: 1px solid rgba(255, 95, 95, 0.48);
+    }
+
+    .cal-cell.holiday.other-month .cal-day-num {
+      opacity: 0.48;
+    }
+
+    .cal-cell.today .cal-day-num {
+      background: rgba(255, 255, 255, 0.95);
+      color: #15202b;
+      font-weight: 700;
+      text-shadow: none;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    .cal-cell.today.holiday .cal-day-num {
+      background: #ff4d4d;
+      color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.92);
+    }
+
+    .cal-holidays-legend {
+      margin-top: 0.75vh;
+      padding-top: 0.65vh;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: clamp(10px, 0.92vw, 14px);
+      color: rgba(255, 255, 255, 0.9);
+      display: flex;
+      align-items: center;
+      gap: 0.45vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cal-holidays-legend:empty {
+      display: none;
+    }
+
+    .cal-hol-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ff5c5c;
+      flex-shrink: 0;
+    }
+
+    /* Block 5: Name Day + Sunrise & Sunset (Bottom Right, aligned under Calendar) */
+    .block-sun {
+      position: absolute;
+      right: 2.6%;
+      bottom: 5.5%;
+      width: 39%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.2vw;
+      font-size: clamp(18px, 2.15vw, 34px);
+      font-weight: 300;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sun-times-group {
+      display: flex;
+      align-items: center;
+      gap: 1.4vw;
+      flex-shrink: 0;
+    }
+
+    .name-day-item {
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .name-day-item span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sun-item {
+      display: flex;
+      align-items: center;
+      gap: 0.55vw;
+    }
+
+    .sun-item svg {
+      width: clamp(18px, 2vw, 30px);
+      height: clamp(18px, 2vw, 30px);
+      opacity: 0.92;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
+    }
+
+    /* Bottom Photo Meta & Progress Bar */
+    .photo-meta-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 4;
+      pointer-events: none;
+      padding: 0.7vh 1.6vw 1vh;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: clamp(10px, 1vw, 14px);
+      opacity: 0.78;
+    }
+
+    .photo-title {
+      display: flex;
+      align-items: center;
+      gap: 0.45vw;
+      max-width: 65%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .photo-title svg {
+      width: clamp(12px, 1.1vw, 15px);
+      height: clamp(12px, 1.1vw, 15px);
+      flex-shrink: 0;
+    }
+
+    .photo-progress {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      height: 2px;
+      width: 0%;
+      background: rgba(255, 255, 255, 0.55);
+      z-index: 5;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-stage" id="bgStage">
+    <!-- Offline/initial atmospheric mountain silhouette matching Pale mountain silhouettes -->
+    <svg class="bg-fallback-svg" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#e8c3a5" />
+          <stop offset="38%" stop-color="#b8b4b8" />
+          <stop offset="70%" stop-color="#697c89" />
+          <stop offset="100%" stop-color="#223542" />
+        </linearGradient>
+      </defs>
+      <rect width="1280" height="800" fill="url(#skyGrad)" />
+      <path d="M0 390 Q210 340 410 375 T860 330 T1280 370 L1280 800 L0 800 Z" fill="#8fa0aa" opacity="0.55" />
+      <path d="M0 465 Q280 410 560 450 T1060 410 T1280 445 L1280 800 L0 800 Z" fill="#5e7280" opacity="0.72" />
+      <path d="M0 545 Q310 500 630 535 T1120 495 T1280 530 L1280 800 L0 800 Z" fill="#3a4f5e" opacity="0.86" />
+      <path d="M0 630 Q350 585 720 625 T1280 595 L1280 800 L0 800 Z" fill="#1e313e" />
+    </svg>
+    <img class="bg-layer" id="bgLayerA" alt="" />
+    <img class="bg-layer" id="bgLayerB" alt="" />
+  </div>
+
+  <div class="bg-scrim"></div>
+
+  <main class="canvas" id="canvas" title="Koppintással háttérképet válthatsz">
+    <!-- Datetime -->
+    <section class="block-datetime">
+      <div class="clock-time" id="clockTime">--:--</div>
+      <div class="clock-date" id="clockDate">---</div>
+    </section>
+
+    <!-- Weather -->
+    <section class="block-weather">
+      <div class="weather-top">
+        <div class="weather-current">
+          <div class="weather-current-main">
+            <div class="current-temp" id="currentTemp">--°</div>
+            <div class="current-icon" id="currentIcon"></div>
+          </div>
+          <div class="weather-feels" id="weatherFeels">Hőérzet --°</div>
+          <div class="weather-desc" id="weatherDesc">Betöltés...</div>
+        </div>
+        <div class="weather-divider"></div>
+        <div class="forecast-grid" id="forecastGrid"></div>
+      </div>
+
+      <div class="weather-extras">
+        <div class="extra-item">
+          <div class="extra-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="9" x2="12" y2="2"/><line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/><line x1="1" y1="18" x2="3" y2="18"/><line x1="21" y1="18" x2="23" y2="18"/><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/><line x1="23" y1="22" x2="1" y2="22"/><polyline points="8 6 12 2 16 6"/></svg>
+            <span>Napkelte</span>
+          </div>
+          <div class="extra-val" id="extraSunrise">--:--</div>
+        </div>
+        <div class="extra-item">
+          <div class="extra-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+            <span>Szél</span>
+          </div>
+          <div class="extra-val" id="extraWind">-- km/h</div>
+        </div>
+        <div class="extra-item">
+          <div class="extra-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            <span>Páratartalom</span>
+          </div>
+          <div class="extra-val" id="extraHumidity">--%</div>
+        </div>
+        <div class="extra-item">
+          <div class="extra-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 12l4-3"/></svg>
+            <span>Nyomás</span>
+          </div>
+          <div class="extra-val" id="extraPressure">-- hPa</div>
+        </div>
+        <div class="extra-item">
+          <div class="extra-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>Láthatóság</span>
+          </div>
+          <div class="extra-val" id="extraVisibility">-- km</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Győr Precipitation Radar (Bottom Left, half width, full Calendar height) -->
+    <section class="block-radar" id="blockRadar" aria-label="Csapadéktérkép Győr">
+      <div class="radar-map" id="radarMap">
+        <div class="radar-layer" id="radarBaseLayer"></div>
+        <div class="radar-layer" id="radarRainLayer"></div>
+        <div class="radar-pin-layer" id="radarPinLayer"></div>
+        <span class="radar-time-badge" id="radarTimeBadge">Frissítés...</span>
+        <div class="radar-legend">
+          <span>Gyenge</span>
+          <span class="radar-legend-bar"></span>
+          <span>Erős / Hó</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Stack: Bin Info + Hungarian Monthly Calendar -->
+    <div class="right-stack">
+      <section class="block-bins" id="blockBins" aria-label="Kuka értesítő">
+        <div class="bins-top">
+          <div class="bins-status" id="binsStatus">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            <span id="binsStatusText">Kuka betöltése...</span>
+          </div>
+          <div class="bins-when" id="binsWhen"></div>
+        </div>
+        <div class="bins-list" id="binsList"></div>
+      </section>
+
+      <section class="block-calendar" id="blockCalendar" aria-label="Havi naptár">
+        <div class="cal-header">
+          <div class="cal-title" id="calTitle">----</div>
+          <div class="cal-week-num" id="calWeekNum"></div>
+        </div>
+        <div class="cal-weekdays" id="calWeekdays"></div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="cal-holidays-legend" id="calHolidaysLegend"></div>
+      </section>
+    </div>
+
+    <!-- Name Day + Sunrise & Sunset (Bottom Right under Calendar) -->
+    <section class="block-sun">
+      <div class="sun-item name-day-item" title="Mai névnap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5" rx="1"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+        <span id="nameDayText">--</span>
+      </div>
+      <div class="sun-times-group">
+        <div class="sun-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="9" x2="12" y2="2"/><line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/><line x1="1" y1="18" x2="3" y2="18"/><line x1="21" y1="18" x2="23" y2="18"/><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/><line x1="23" y1="22" x2="1" y2="22"/><polyline points="8 6 12 2 16 6"/></svg>
+          <span id="sunRise">--:--</span>
+        </div>
+        <div class="sun-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="2" x2="12" y2="9"/><line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/><line x1="1" y1="18" x2="3" y2="18"/><line x1="21" y1="18" x2="23" y2="18"/><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/><line x1="23" y1="22" x2="1" y2="22"/><polyline points="16 5 12 9 8 5"/></svg>
+          <span id="sunSet">--:--</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="photo-meta-bar">
+    <div class="photo-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span id="photoTitleText">Győr • Természet háttér</span>
+    </div>
+    <div id="photoCreditText"></div>
+  </footer>
+  <div class="photo-progress" id="photoProgress"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Configuration (Győr city center, Europe/Budapest)
+      const CONFIG = {
+        lat: 47.683812,
+        lon: 17.634755,
+        timezone: 'Europe/Budapest',
+        photoChangeSec: 300, // 5 minutes
+        weatherRefreshMs: 15 * 60 * 1000,
+        radarRefreshMs: 5 * 60 * 1000,
+        radarZoom: 8,
+        radarLat: 47.70,
+        radarLon: 17.46
+      };
+
+      const HU_DAYS_LONG = ['vasárnap', 'hétfő', 'kedd', 'szerda', 'csütörtök', 'péntek', 'szombat'];
+      const HU_DAYS_SHORT = ['Vas', 'Hé', 'Ke', 'Sze', 'Csü', 'Pé', 'Szo'];
+      const HU_CAL_WEEKDAYS = ['Hétfő', 'Kedd', 'Szerda', 'Csütörtök', 'Péntek', 'Szombat', 'Vasárnap'];
+      const HU_MONTHS = [
+        'január', 'február', 'március', 'április', 'május', 'június',
+        'július', 'augusztus', 'szeptember', 'október', 'november', 'december'
+      ];
+
+      let lastRenderedCalKey = '';
+      const huHolidayCache = {};
+
+      // Official swapped Saturday workdays in Hungary (so they aren't tinted as rest weekends)
+      const HU_SWAPPED_WORKDAYS = new Set(['2026-01-10', '2026-08-08']);
+      // Official extra transferred rest days (pihenőnapok)
+      const HU_EXTRA_REST_DAYS = {
+        '2026-01-02': 'Pihenőnap',
+        '2026-08-21': 'Pihenőnap'
+      };
+
+      function getEasterSunday(year) {
+        const a = year % 19;
+        const b = Math.floor(year / 100);
+        const c = year % 100;
+        const d = Math.floor(b / 4);
+        const e = b % 4;
+        const f = Math.floor((b + 8) / 25);
+        const g = Math.floor((b - f + 1) / 3);
+        const h = (19 * a + b - d - g + 15) % 30;
+        const i = Math.floor(c / 4);
+        const k = c % 4;
+        const l = (32 + 2 * e + 2 * i - h - k) % 7;
+        const m = Math.floor((a + 11 * h + 22 * l) / 451);
+        const month = Math.floor((h + l - 7 * m + 114) / 31) - 1;
+        const day = ((h + l - 7 * m + 114) % 31) + 1;
+        return new Date(year, month, day);
+      }
+
+      function dateKey(d) {
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${d.getFullYear()}-${m}-${day}`;
+      }
+
+      function addDays(base, offset) {
+        return new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
+      }
+
+      function getHuHolidaysForYear(year) {
+        if (huHolidayCache[year]) return huHolidayCache[year];
+        const map = {};
+        const add = (m, d, label) => {
+          const k = `${year}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          map[k] = label;
+        };
+
+        // Fixed Hungarian public holidays
+        add(1, 1, 'Újév');
+        add(3, 15, '1848-as forradalom');
+        add(5, 1, 'Munka ünnepe');
+        add(8, 20, 'Államalapítás');
+        add(10, 23, '1956-os forradalom');
+        add(11, 1, 'Mindenszentek');
+        if (year >= 2026) add(12, 24, 'Szenteste');
+        add(12, 25, 'Karácsony');
+        add(12, 26, 'Karácsony 2. napja');
+
+        // Movable Easter & Pentecost holidays
+        const easter = getEasterSunday(year);
+        map[dateKey(addDays(easter, -2))] = 'Nagypéntek';
+        map[dateKey(easter)] = 'Húsvétvasárnap';
+        map[dateKey(addDays(easter, 1))] = 'Húsvéthétfő';
+        map[dateKey(addDays(easter, 49))] = 'Pünkösdvasárnap';
+        map[dateKey(addDays(easter, 50))] = 'Pünkösdhétfő';
+
+        // Extra rest days (áthelyezett pihenőnapok)
+        Object.keys(HU_EXTRA_REST_DAYS).forEach((k) => {
+          if (k.startsWith(String(year) + '-')) {
+            map[k] = HU_EXTRA_REST_DAYS[k];
+          }
+        });
+
+        huHolidayCache[year] = map;
+        return map;
+      }
+
+      function getHuHolidayName(cellDate) {
+        const y = cellDate.getFullYear();
+        const k = dateKey(cellDate);
+        return getHuHolidaysForYear(y)[k] || '';
+      }
+
+      function getIsoWeekNumber(date) {
+        const tmp = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+        const dayNum = tmp.getUTCDay() || 7;
+        tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+        const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+        return Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+      }
+
+      function renderCalendar(now) {
+        const year = now.getFullYear();
+        const month = now.getMonth();
+        const todayDate = now.getDate();
+        const key = `${year}-${month}-${todayDate}`;
+        if (key === lastRenderedCalKey) return;
+        lastRenderedCalKey = key;
+
+        document.getElementById('calTitle').textContent = `${year}. ${HU_MONTHS[month]}`;
+        document.getElementById('calWeekNum').textContent = `${getIsoWeekNumber(now)}. hét`;
+
+        const weekdaysEl = document.getElementById('calWeekdays');
+        if (weekdaysEl.childElementCount === 0) {
+          HU_CAL_WEEKDAYS.forEach((name, idx) => {
+            const div = document.createElement('div');
+            div.className = 'cal-weekday' + (idx >= 5 ? ' weekend' : '');
+            div.textContent = name;
+            weekdaysEl.appendChild(div);
+          });
+        }
+
+        const firstDay = new Date(year, month, 1);
+        const startOffset = (firstDay.getDay() + 6) % 7; // Monday = 0
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+
+        const gridEl = document.getElementById('calGrid');
+        gridEl.innerHTML = '';
+        const monthHolidays = [];
+
+        for (let i = 0; i < totalCells; i++) {
+          const cellDate = new Date(year, month, 1 - startOffset + i);
+          const inCurrentMonth = cellDate.getMonth() === month;
+          const dayNum = cellDate.getDate();
+          const colIdx = i % 7;
+          const fullKey = dateKey(cellDate);
+          const holidayName = getHuHolidayName(cellDate);
+          const isSwappedWorkday = HU_SWAPPED_WORKDAYS.has(fullKey);
+
+          const classes = ['cal-cell'];
+          if (!inCurrentMonth) classes.push('other-month');
+          if (colIdx >= 5 && !isSwappedWorkday) classes.push('weekend');
+          if (inCurrentMonth && dayNum === todayDate) classes.push('today');
+          if (holidayName) classes.push('holiday');
+
+          if (inCurrentMonth && holidayName) {
+            monthHolidays.push(`${dayNum}. ${holidayName}`);
+          }
+
+          const cell = document.createElement('div');
+          cell.className = classes.join(' ');
+          const span = document.createElement('span');
+          span.className = 'cal-day-num';
+          span.textContent = String(dayNum);
+          cell.appendChild(span);
+          gridEl.appendChild(cell);
+        }
+
+        const legendEl = document.getElementById('calHolidaysLegend');
+        legendEl.innerHTML = '';
+        if (monthHolidays.length > 0) {
+          const dot = document.createElement('span');
+          dot.className = 'cal-hol-dot';
+          const text = document.createElement('span');
+          text.textContent = monthHolidays.join(' • ');
+          legendEl.appendChild(dot);
+          legendEl.appendChild(text);
+        }
+      }
+
+      // 0B. WASTE COLLECTION SCHEDULE (GYHG)
+      const BIN_TYPES = [
+        { key: 'leftover', name: 'Maradék (szürke)', bg: '#6c757d', dot: '#cfd4da' },
+        { key: 'recycle',  name: 'Szelektív (zöld)', bg: '#2e7d32', dot: '#81c784' },
+        { key: 'bio',      name: 'Bio (barna)',      bg: '#6d4c41', dot: '#bcaaa4' }
+      ];
+
+      // Official GYHG schedule (2026-12 through 2028-01) fetched from gyhg.bluespot.hu
+      const GYHG_EMBEDDED_SCHEDULE = {
+        bio: [
+          '2026-12-05','2026-12-12','2026-12-19','2026-12-26',
+          '2027-01-02','2027-01-09','2027-01-16','2027-01-23','2027-01-30',
+          '2027-02-06','2027-02-13','2027-02-20','2027-02-27',
+          '2027-03-06','2027-03-13','2027-03-20','2027-03-27',
+          '2027-04-03','2027-04-10','2027-04-17','2027-04-24',
+          '2027-05-01','2027-05-08','2027-05-15','2027-05-22','2027-05-29',
+          '2027-06-05','2027-06-12','2027-06-19','2027-06-26',
+          '2027-07-03','2027-07-10','2027-07-17','2027-07-24','2027-07-31',
+          '2027-08-07','2027-08-14','2027-08-21','2027-08-28',
+          '2027-09-04','2027-09-11','2027-09-18','2027-09-25',
+          '2027-10-02','2027-10-09','2027-10-16','2027-10-23','2027-10-30',
+          '2027-11-06','2027-11-13','2027-11-20','2027-11-27',
+          '2027-12-04','2027-12-11','2027-12-18','2027-12-25','2028-01-01'
+        ],
+        leftover: [
+          '2026-12-10','2026-12-24',
+          '2027-01-14','2027-01-28','2027-02-11','2027-02-25',
+          '2027-03-11','2027-03-25','2027-04-08','2027-04-22',
+          '2027-05-06','2027-05-20','2027-06-03','2027-06-17',
+          '2027-07-01','2027-07-15','2027-07-29','2027-08-12',
+          '2027-08-26','2027-09-09','2027-09-23','2027-10-07',
+          '2027-10-21','2027-11-04','2027-11-18','2027-12-02',
+          '2027-12-16','2027-12-30'
+        ],
+        recycle: [
+          '2026-12-18','2027-01-15','2027-02-12','2027-03-12',
+          '2027-04-09','2027-05-07','2027-06-04','2027-07-02',
+          '2027-07-30','2027-08-27','2027-09-24','2027-10-22',
+          '2027-11-19','2027-12-17'
+        ]
+      };
+
+      let binSchedule = GYHG_EMBEDDED_SCHEDULE;
+      let lastRenderedBinsKey = '';
+
+      function getBinsForDate(sched, dStr) {
+        return BIN_TYPES.filter((b) => Array.isArray(sched[b.key]) && sched[b.key].indexOf(dStr) !== -1);
+      }
+
+      function renderBins(now, force) {
+        const todayStr = dateKey(now);
+        if (!force && todayStr === lastRenderedBinsKey) return;
+        lastRenderedBinsKey = todayStr;
+
+        const tomorrow = addDays(now, 1);
+        const tomorrowStr = dateKey(tomorrow);
+
+        const todayBins = getBinsForDate(binSchedule, todayStr);
+        const tomorrowBins = getBinsForDate(binSchedule, tomorrowStr);
+
+        const box = document.getElementById('blockBins');
+        const statusEl = document.getElementById('binsStatusText');
+        const whenEl = document.getElementById('binsWhen');
+        const listEl = document.getElementById('binsList');
+
+        let displayBins = [];
+        let targetDate = null;
+        let isUrgent = false;
+
+        if (tomorrowBins.length > 0 && todayBins.length > 0) {
+          isUrgent = true;
+          statusEl.textContent = 'Ma és holnap is kuka!';
+          whenEl.textContent = 'Ma és holnap';
+          displayBins = tomorrowBins;
+        } else if (tomorrowBins.length > 0) {
+          isUrgent = true;
+          statusEl.textContent = 'Holnap kuka! Este tedd ki!';
+          targetDate = tomorrow;
+          displayBins = tomorrowBins;
+        } else if (todayBins.length > 0) {
+          isUrgent = true;
+          statusEl.textContent = 'Ma kuka szállítás!';
+          targetDate = now;
+          displayBins = todayBins;
+        } else {
+          isUrgent = false;
+          statusEl.textContent = 'Ma és holnap nincs kuka';
+          // Find next upcoming date after tomorrow
+          let nextStr = null;
+          for (const b of BIN_TYPES) {
+            for (const d of (binSchedule[b.key] || [])) {
+              if (d > tomorrowStr && (nextStr === null || d < nextStr)) {
+                nextStr = d;
+              }
+            }
+          }
+          if (nextStr) {
+            const parts = nextStr.split('-').map(Number);
+            targetDate = new Date(parts[0], parts[1] - 1, parts[2]);
+            displayBins = getBinsForDate(binSchedule, nextStr);
+          }
+        }
+
+        box.classList.toggle('urgent', isUrgent);
+
+        if (targetDate) {
+          const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          const diffDays = Math.round((targetDate - t0) / 86400000);
+          const dayName = HU_DAYS_LONG[targetDate.getDay()];
+          const capDay = dayName.charAt(0).toUpperCase() + dayName.slice(1);
+          const monthShort = HU_MONTHS[targetDate.getMonth()].slice(0, 3);
+          const dateFmt = `${capDay}, ${monthShort}. ${targetDate.getDate()}.`;
+          if (diffDays === 0) whenEl.textContent = `Ma (${monthShort}. ${targetDate.getDate()}.)`;
+          else if (diffDays === 1) whenEl.textContent = `Holnap (${dateFmt})`;
+          else whenEl.textContent = `${dateFmt} (${diffDays} nap)`;
+        } else if (todayBins.length === 0) {
+          whenEl.textContent = '';
+        }
+
+        listEl.innerHTML = '';
+        if (!isUrgent && displayBins.length > 0) {
+          const lbl = document.createElement('span');
+          lbl.className = 'bins-next-label';
+          lbl.textContent = 'Következő:';
+          listEl.appendChild(lbl);
+        }
+        displayBins.forEach((b) => {
+          const pill = document.createElement('span');
+          pill.className = 'bin-pill';
+          pill.style.backgroundColor = b.bg;
+          const dot = document.createElement('span');
+          dot.className = 'bin-dot';
+          dot.style.backgroundColor = b.dot;
+          const txt = document.createElement('span');
+          txt.textContent = b.name;
+          pill.appendChild(dot);
+          pill.appendChild(txt);
+          listEl.appendChild(pill);
+        });
+      }
+
+      const GYHG_PROXY_URL = 'https://script.google.com/macros/s/AKfycbwD4qrb6dZLWwLIXuMz9opPNNkiPL_utjCiKQdPuulxZ5nWDyx8prqh5N2fBSQZcOZgiw/exec?code=616816';
+
+      function applyGyhgData(json) {
+        if (json && json.data && (json.data.leftover || json.data.bio || json.data.recycle)) {
+          binSchedule = json.data;
+          localStorage.setItem('fire_gyhg_cache', JSON.stringify(binSchedule));
+          renderBins(new Date(), true);
+          return true;
+        }
+        return false;
+      }
+
+      function fetchGyhgJsonp() {
+        return new Promise((resolve, reject) => {
+          const cbName = '__gyhgCb_' + Date.now();
+          const script = document.createElement('script');
+          const cleanup = () => {
+            delete window[cbName];
+            if (script.parentNode) script.parentNode.removeChild(script);
+          };
+          const timer = setTimeout(() => {
+            cleanup();
+            reject(new Error('JSONP timeout'));
+          }, 15000);
+          window[cbName] = (payload) => {
+            clearTimeout(timer);
+            cleanup();
+            resolve(payload);
+          };
+          script.onerror = () => {
+            clearTimeout(timer);
+            cleanup();
+            reject(new Error('JSONP error'));
+          };
+          script.src = GYHG_PROXY_URL + '&callback=' + cbName;
+          document.head.appendChild(script);
+        });
+      }
+
+      async function fetchGyhgSchedule() {
+        try {
+          const res = await fetch(GYHG_PROXY_URL);
+          if (res.ok) {
+            const json = await res.json();
+            if (applyGyhgData(json)) {
+              console.info('[GYHG] Live schedule updated via Apps Script fetch');
+              return;
+            }
+          }
+        } catch (_) {}
+
+        try {
+          const jsonpData = await fetchGyhgJsonp();
+          if (applyGyhgData(jsonpData)) {
+            console.info('[GYHG] Live schedule updated via Apps Script JSONP');
+          }
+        } catch (_) {
+          // Offline fallback: localStorage cache / embedded schedule remains active cleanly
+        }
+      }
+
+      const HU_NAMEDAYS = [["Alpár, Fruzsina","Ábel, Gergely","Genovéva","Titusz, Leona","Simon, Emília","Gáspár","Attila, Etele","Gyöngyvér, Keve","Marcell","Melánia, Vilmos","Ágota, Honoráta","Ernő, Erneszta","Veronika","Bódog, Félix","Lóránt, Loránd","Gusztáv","Antal, Antónia","Margit, Piroska","Sára, Márta","Fábián","Ágnes, Agnéta","Vince, Artúr","Zelma, Rajmund","Timót, Ferenc","Pál, Henrik","Vanda, Paula","Angéla","Károly, Karola","Adél, Valér","Martina, Gerda","Marcella, János"],["Ignác, Brigitta","Karolina","Balázs, Oszkár","Ráhel, Csenge","Ágota, Ingrid","Dorottya, Dóra","Tódor, Rómeó","Aranka, Jeromos","Abigél, Alex","Elvira","Bertold","Lívia, Lídia","Ella, Linda","Bálint","Kolos, Györgyi","Julianna, Lilla","Donát","Bernadett","Zsuzsanna","Aladár, Álmos","Eleonóra","Gerzson, Margit","Alfréd","Mátyás, Jázmin","Géza, Cézár","Viktor, Győző","Ákos, Bátor","Elemér, Oszvald"],["Albin, Albina","Lujza, Ágnes","Kornélia","Kázmér, Lúciusz","Adorján, Adrián","Leonóra, Inez","Tamás, Perpétua","János, Zoltán","Franciska","Ildikó, Emil","Szilárd, Tímea","Gergely","Krisztián","Matild, Matilda","Kristóf","Henrietta","Gertrúd, Patrik","Sándor, Ede","József, Bánk","Klaudia","Benedek, Bence","Beáta, Izolda","Emőke, Botond","Gábor, Karina","Irén, Írisz","Emánuel","Hajnalka, Lídia","Gedeon, Johanna","Auguszta","Zalán","Árpád, Benjámin"],["Hugó, Agád","Áron, Ferenc","Buda, Richárd","Izidor","Vince, Irén","Vilmos, Bíborka","Herman, János","Dénes, Valér","Erhard, Ákos","Zsolt, Ezékiel","Leó, Szaniszló","Gyula, Baldvin","Ida, Márton","Tibor","Anasztázia, Tas","Csongor","Rudolf, Izidóra","Andrea, Ilma","Emma, Malvin","Tivadar","Konrád, Zelmira","Csilla, Noémi","Béla, Adalbert","György, Fidél","Márk, Ányos","Ervin, Klétusz","Zita, Mariann","Valéria, Péter","Péter, Katalin","Katalin, Kitti"],["Fülöp, Jakab","Zsigmond, Idir","Tímea, Irma","Mónika, Flórián","Györgyi, Irén","Ivett, Frida","Gizella","Mihály, Győző","Gergely","Ármin, Pálma","Ferenc, Sára","Pongrác","Szervác, Imola","Bonifác","Zsófia, Szonja","Mózes, Botond","Paszkál, Ditmár","Erik, Alexandra","Ivó, Iván","Bernát","Konstantin","Júlia, Rita","Dezső, Vilmos","Eszter, Eliza","Orbán, Gergely","Fülöp, Evelin","Hella, Pelbárt","Emil, Csanád","Magdolna, Magda","Janka, Zsanett","Angéla"],["Tünde","Kármen, Anita","Klotild","Bulcsú, Kerény","Frézia, Zenke","Norbert","Róbert","Medárd, Helga","Félix, Előd","Margit","Barnabás","Villő, Orfeusz","Antal, Anett","Vazul, Elizeus","Jolán, Vid","Jusztin","Laura, Alida","Arnold, Levente","Gyárfás","Rafael, Dina","Alajos, Leila","Paulina, Tamás","Zoltán","János, Iván","Vilmos, Viola","János, Pál","László, Sámson","Levente, Irén","Péter, Pál","Pál"],["Tihamér","Ottó","Kornél, Soma","Ulrik, Erzsébet","Emese, Sarolta","Csaba, Mária","Apollónia","Ellák, Edgár","Lukrécia","Amália, Melina","Nóra, Lili","Izabella, Dalma","Jenő, Henrik","Örs, Stella","Örkény, Henrik","Valter, Irma","Endre, Elek","Szömér, Frigyes","Emília","Illés","Dániel","Magdolna, Mária","Lenke, Brigitta","Kinga","Kristóf, Jakab","Panna, Anna","Olga, Liliána","Szabolcs, Alina","Márta, Flóra","Judit, Xénia","Oszkár, Ignác"],["Boglárka","Lehel","Hermina, Lídia","Domonkos","Krisztina","Berta, Bettina","Ibolya","László","Emőd, Román","Lőrinc, Blanka","Zsuzsanna","Klára, Hilária","Ipoly, Ince","Marcell","Mária","Ábrahám, Rókus","Jácint, Réka","Ilona, Rajnald","Huba, Marián","István, Bernát","Sámuel, Hajna","Menyhért","Bence, Róza","Bertalan, Aliz","Lajos, Patrícia","Izsó, Tália","Gáspár, Mónika","Ágoston, Mózes","Beatrix, Erna","Rózsa, Félix","Erika, Bella"],["Egyed, Egon","Rebeka, Dorina","Hilda, Gergely","Rozália, Róza","Viktor, Lőrinc","Zakariás, Beáta","Regina","Mária, Adrienn","Ádám, Péter","Nikolett, Hunor","Teodóra, Jácint","Mária, Irma","Kornél, János","Szeréna, Roxána","Enikő, Melitta","Edit, Ciprián","Zsófia, Róbert","Diána, József","Vilhelmina","Friderika","Máté, Mirella","Móric, Tamás","Tekla, Líviusz","Gellért, Gerda","Eufrozina","Jusztina, Kozma","Adalbert, Vince","Vencel, Salamon","Mihály, Gábor","Jeromos"],["Malvin, Teréz","Petra, Örs","Helga, Évald","Ferenc","Aurél, Placid","Brúnó, Renáta","Amália, Bekény","Koppány","Dénes, János","Gedeon, Ferenc","Brigitta","Miksa, Rezső","Kálmán, Ede","Helén","Teréz, Aranka","Gál, Margit","Hedvig, Ignác","Lukács","Nándor, János","Vendel, Irén","Orsolya, Zsolt","Előd, Szalóme","Gyöngyvér","Salamon, Antal","Blanka, Bianka","Dömötör, Armand","Szabina","Simon","Nárcisz","Alfonz, Zenóbia","Farkas, Rodrigó"],["Marianna","Achilles, Bató","Győző, Márton","Károly, Karola","Imre, Zakariás","Lénárd","Csenger, Rezső","Zsombor, Kolos","Tivadar","Réka, András","Márton, Atád","Jónás, Renátó","Szilvia","Aliz, Vanda","Albert, Lipót","Ödön, Margit","Hortenzia","Jenő, Noé","Erzsébet","Jolán, Zsolt","Olivér","Cecília","Kelemen","Emma, Flóra","Katalin, Liza","Virág","Virgil","Stefánia, Jakab","Taksony, Ilma","András, Andor"],["Elza, Natália","Melinda, Vivien","Ferenc, Olívia","Borbála","Vilma, Ünige","Miklós","Ambrus","Mária, Emőke","Natália","Judit, Loretta","Árpád, Árpádina","Gabriella","Luca, Otília","Szilárda","Valér, Detre","Etelka, Aletta","Lázár, Olimpia","Auguszta","Viola, Anasztáz","Teofil","Tamás, Péter","Zénó, Flórián","Viktória, János","Ádám, Éva","Eugénia","István","János, Teodor","Kamilla, Apor","Tamás, Tamara","Dávid, Hunor","Szilveszter"]];
+
+      let lastRenderedNameDayKey = '';
+
+      function renderNameDay(now) {
+        const y = now.getFullYear();
+        const m = now.getMonth();
+        const d = now.getDate();
+        const key = `${y}-${m}-${d}`;
+        if (key === lastRenderedNameDayKey) return;
+        lastRenderedNameDayKey = key;
+
+        const isLeap = (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+        let label = '';
+        if (isLeap && m === 1 && d === 24) {
+          label = 'Szökőnap';
+        } else {
+          const dayIdx = (isLeap && m === 1 && d >= 25) ? (d - 2) : (d - 1);
+          label = (HU_NAMEDAYS[m] && HU_NAMEDAYS[m][dayIdx]) ? HU_NAMEDAYS[m][dayIdx] : '';
+        }
+        document.getElementById('nameDayText').textContent = label || '--';
+      }
+
+      // 1. CLOCK & HUNGARIAN DATE
+      function updateClock() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        document.getElementById('clockTime').textContent = hh + ':' + mm;
+
+        const dayName = HU_DAYS_LONG[now.getDay()];
+        const monthName = HU_MONTHS[now.getMonth()];
+        const dayNum = now.getDate();
+        document.getElementById('clockDate').textContent = `${dayName}, ${monthName} ${dayNum}`;
+        renderCalendar(now);
+        renderBins(now, false);
+        renderNameDay(now);
+      }
+
+      // 2. WEATHER ICONS (clean white outline SVGs matching DAKboard style)
+      function weatherSvg(code) {
+        // WMO codes: 0 clear, 1-2 partly cloudy, 3 overcast, 45-48 fog, 51-67 rain/drizzle, 71-77 snow, 80-82 showers, 85-86 snow showers, 95-99 thunder
+        const sun = '<circle cx="12" cy="12" r="4.5" stroke="white" stroke-width="1.8" fill="none"/><g stroke="white" stroke-width="1.8" stroke-linecap="round"><line x1="12" y1="2" x2="12" y2="4.5"/><line x1="12" y1="19.5" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.7" y2="6.7"/><line x1="17.3" y1="17.3" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4.5" y2="12"/><line x1="19.5" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="6.7" y2="17.3"/><line x1="17.3" y1="6.7" x2="19.07" y2="4.93"/></g>';
+        const cloud = '<path d="M18 19H7a4.5 4.5 0 0 1-.4-8.98A5.5 5.5 0 0 1 17.3 8.5 4 4 0 0 1 18 19Z" stroke="white" stroke-width="1.8" stroke-linejoin="round" fill="none"/>';
+        const partlyCloud = '<circle cx="8.5" cy="9" r="3" stroke="white" stroke-width="1.7" fill="none"/><path d="M8.5 3.5v1.3M3.5 9h1.3M4.9 5.4l.9.9M12.1 5.4l-.9.9" stroke="white" stroke-width="1.6" stroke-linecap="round"/><path d="M18.2 19.5H8a4 4 0 0 1-.4-7.98A5 5 0 0 1 17.4 10.5 3.6 3.6 0 0 1 18.2 19.5Z" stroke="white" stroke-width="1.8" stroke-linejoin="round" fill="none"/>';
+        const doubleCloud = '<path d="M19.5 17.5h-1a3.2 3.2 0 0 0 .2-6.38A4.2 4.2 0 0 0 10.9 8.8" stroke="white" stroke-width="1.6" stroke-linecap="round" fill="none"/><path d="M16.5 20H6.5a4 4 0 0 1-.4-7.98A5 5 0 0 1 15.8 11a3.5 3.5 0 0 1 .7 9Z" stroke="white" stroke-width="1.8" stroke-linejoin="round" fill="none"/>';
+        const fog = '<path d="M17.5 14H6.5a4 4 0 0 1-.3-7.99A5 5 0 0 1 16 5.2 3.5 3.5 0 0 1 17.5 14Z" stroke="white" stroke-width="1.7" fill="none"/><line x1="4" y1="17" x2="20" y2="17" stroke="white" stroke-width="1.7" stroke-linecap="round"/><line x1="6" y1="20" x2="18" y2="20" stroke="white" stroke-width="1.7" stroke-linecap="round"/>';
+        const rain = '<path d="M17.5 15.5H6.5a4 4 0 0 1-.3-7.99A5 5 0 0 1 16 6.7a3.5 3.5 0 0 1 1.5 8.8Z" stroke="white" stroke-width="1.7" stroke-linejoin="round" fill="none"/><path d="M8.5 18l-1 3M12.5 18l-1 3M16.5 18l-1 3" stroke="white" stroke-width="1.7" stroke-linecap="round"/>';
+        const snow = '<path d="M17.5 15.5H6.5a4 4 0 0 1-.3-7.99A5 5 0 0 1 16 6.7a3.5 3.5 0 0 1 1.5 8.8Z" stroke="white" stroke-width="1.7" stroke-linejoin="round" fill="none"/><circle cx="8.5" cy="19" r="1" fill="white"/><circle cx="12.5" cy="20" r="1" fill="white"/><circle cx="16.5" cy="19" r="1" fill="white"/>';
+        const storm = '<path d="M17.5 15.5H6.5a4 4 0 0 1-.3-7.99A5 5 0 0 1 16 6.7a3.5 3.5 0 0 1 1.5 8.8Z" stroke="white" stroke-width="1.7" stroke-linejoin="round" fill="none"/><polyline points="13 15.5 10.5 19.5 13 19.5 11.5 22.5" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
+
+        let inner = cloud;
+        if (code === 0) inner = sun;
+        else if (code === 1 || code === 2) inner = partlyCloud;
+        else if (code === 3) inner = doubleCloud;
+        else if (code === 45 || code === 48) inner = fog;
+        else if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) inner = rain;
+        else if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86)) inner = snow;
+        else if (code >= 95) inner = storm;
+
+        return `<svg viewBox="0 0 24 24">${inner}</svg>`;
+      }
+
+      function wmoDescriptionHu(code) {
+        const map = {
+          0: 'Derült',
+          1: 'Túlnyomóan derült',
+          2: 'Részben felhős',
+          3: 'Borult',
+          45: 'Ködös',
+          48: 'Zúzmarás köd',
+          51: 'Gyenge szitálás',
+          53: 'Szitálás',
+          55: 'Sűrű szitálás',
+          56: 'Ónos szitálás',
+          57: 'Erős ónos szitálás',
+          61: 'Gyenge eső',
+          63: 'Eső',
+          65: 'Erős eső',
+          66: 'Ónos eső',
+          67: 'Erős ónos eső',
+          71: 'Gyenge havazás',
+          73: 'Havazás',
+          75: 'Erős havazás',
+          77: 'Hószállingózás',
+          80: 'Zápor',
+          81: 'Erős zápor',
+          82: 'Felhőszakadás',
+          85: 'Hózápor',
+          86: 'Erős hózápor',
+          95: 'Zivatar',
+          96: 'Zivatar jégesővel',
+          99: 'Heves zivatar'
+        };
+        return map[code] || 'Változó felhőzet';
+      }
+
+      function windDirHu(deg) {
+        const dirs = ['É', 'ÉK', 'K', 'DK', 'D', 'DNy', 'Ny', 'ÉNy'];
+        return dirs[Math.round(deg / 45) % 8];
+      }
+
+      // 3. FETCH WEATHER (Open-Meteo, 100% free & CORS-enabled)
+      async function fetchWeather() {
+        try {
+          const url =
+            `https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}` +
+            `&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,visibility` +
+            `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_sum` +
+            `&timezone=${encodeURIComponent(CONFIG.timezone)}&forecast_days=5`;
+
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          localStorage.setItem('fire_weather_cache', JSON.stringify(data));
+          renderWeather(data);
+        } catch (err) {
+          const cached = localStorage.getItem('fire_weather_cache');
+          if (cached) renderWeather(JSON.parse(cached));
+        }
+      }
+
+      function renderWeather(data) {
+        const c = data.current;
+        const d = data.daily;
+
+        document.getElementById('currentTemp').textContent = Math.round(c.temperature_2m) + '°';
+        document.getElementById('currentIcon').innerHTML = weatherSvg(c.weather_code);
+        document.getElementById('weatherFeels').textContent = 'Olyan, mintha ' + Math.round(c.apparent_temperature) + '°';
+        document.getElementById('weatherDesc').textContent = wmoDescriptionHu(c.weather_code);
+
+        // Forecast 5 days
+        const grid = document.getElementById('forecastGrid');
+        grid.innerHTML = '';
+        for (let i = 0; i < Math.min(5, d.time.length); i++) {
+          const dt = new Date(d.time[i] + 'T12:00:00');
+          const label = i === 0 ? 'Ma' : HU_DAYS_SHORT[dt.getDay()];
+          const precip = Number(d.precipitation_sum[i] || 0);
+          const precipText = precip > 0 ? precip.toFixed(1).replace('.', ',') + ' mm' : '0 mm';
+          const hi = Math.round(d.temperature_2m_max[i]) + '°';
+          const lo = Math.round(d.temperature_2m_min[i]) + '°';
+
+          const col = document.createElement('div');
+          col.className = 'forecast-day';
+          col.innerHTML = `
+            <div class="forecast-label">${label}</div>
+            <div class="forecast-icon">${weatherSvg(d.weather_code[i])}</div>
+            <div class="forecast-precip">${precipText}</div>
+            <div class="forecast-temps"><span>${hi}</span><span class="forecast-low">${lo}</span></div>
+          `;
+          grid.appendChild(col);
+        }
+
+        // Extra info row + bottom-right sunrise/sunset
+        const sunriseStr = (d.sunrise && d.sunrise[0]) ? d.sunrise[0].slice(11, 16) : '--:--';
+        const sunsetStr = (d.sunset && d.sunset[0]) ? d.sunset[0].slice(11, 16) : '--:--';
+        document.getElementById('extraSunrise').textContent = sunriseStr;
+        document.getElementById('sunRise').textContent = sunriseStr;
+        document.getElementById('sunSet').textContent = sunsetStr;
+
+        document.getElementById('extraWind').textContent = Math.round(c.wind_speed_10m) + ' km/h ' + windDirHu(c.wind_direction_10m);
+        document.getElementById('extraHumidity').textContent = Math.round(c.relative_humidity_2m) + '%';
+        document.getElementById('extraPressure').textContent = Math.round(c.surface_pressure) + ' hPa';
+        const visKm = (Number(c.visibility || 0) / 1000).toFixed(1).replace('.', ',');
+        document.getElementById('extraVisibility').textContent = visKm + ' km';
+      }
+
+      // 4. GYŐR PRECIPITATION RADAR (Static translucent snapshot, auto-refreshed every 5 min)
+      let latestRadarFrame = null;
+      let radarHost = 'https://tilecache.rainviewer.com';
+      let radarTileBounds = null;
+
+      function syncRadarToCalendarSize() {
+        const calEl = document.getElementById('blockCalendar');
+        const radarEl = document.getElementById('blockRadar');
+        if (calEl && radarEl && calEl.offsetHeight > 0) {
+          radarEl.style.height = calEl.offsetHeight + 'px';
+        }
+      }
+
+      function latLonToWorldPx(lat, lon, zoom) {
+        const scale = 256 * Math.pow(2, zoom);
+        const x = ((lon + 180) / 360) * scale;
+        const sinLat = Math.sin((lat * Math.PI) / 180);
+        const y = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale;
+        return { x, y };
+      }
+
+      function computeRadarViewport() {
+        syncRadarToCalendarSize();
+        const mapEl = document.getElementById('radarMap');
+        const w = mapEl.clientWidth || 460;
+        const h = mapEl.clientHeight || 230;
+        const z = CONFIG.radarZoom;
+        const center = latLonToWorldPx(CONFIG.radarLat, CONFIG.radarLon, z);
+        const left0 = center.x - w / 2;
+        const top0 = center.y - h / 2;
+        const maxTile = Math.pow(2, z) - 1;
+        const xMin = Math.max(0, Math.floor(left0 / 256));
+        const xMax = Math.min(maxTile, Math.floor((left0 + w) / 256));
+        const yMin = Math.max(0, Math.floor(top0 / 256));
+        const yMax = Math.min(maxTile, Math.floor((top0 + h) / 256));
+        radarTileBounds = { w, h, z, left0, top0, xMin, xMax, yMin, yMax };
+        return radarTileBounds;
+      }
+
+      function renderTileLayer(layerEl, vp, urlFn) {
+        layerEl.innerHTML = '';
+        for (let ty = vp.yMin; ty <= vp.yMax; ty++) {
+          for (let tx = vp.xMin; tx <= vp.xMax; tx++) {
+            const img = document.createElement('img');
+            img.className = 'radar-tile';
+            img.alt = '';
+            img.style.left = Math.round(tx * 256 - vp.left0) + 'px';
+            img.style.top = Math.round(ty * 256 - vp.top0) + 'px';
+            img.src = urlFn(vp.z, tx, ty);
+            layerEl.appendChild(img);
+          }
+        }
+      }
+
+      function renderRadarBaseAndPins() {
+        const vp = computeRadarViewport();
+        renderTileLayer(
+          document.getElementById('radarBaseLayer'),
+          vp,
+          (z, tx, ty) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${z}/${ty}/${tx}`
+        );
+
+        // Red Pin on Győr center
+        const pinLayer = document.getElementById('radarPinLayer');
+        pinLayer.innerHTML = '';
+        const gyorPx = latLonToWorldPx(CONFIG.lat, CONFIG.lon, vp.z);
+        const pin = document.createElement('div');
+        pin.className = 'radar-gyor-pin';
+        pin.style.left = Math.round(gyorPx.x - vp.left0) + 'px';
+        pin.style.top = Math.round(gyorPx.y - vp.top0) + 'px';
+        pin.innerHTML = `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="#e53935" stroke="#ffffff" stroke-width="1.6"/>
+            <circle cx="12" cy="9" r="2.6" fill="#ffffff"/>
+          </svg>
+        `;
+        pinLayer.appendChild(pin);
+      }
+
+      function renderLatestRadarOverlay() {
+        if (!latestRadarFrame) return;
+        const vp = radarTileBounds || computeRadarViewport();
+        // RainViewer free public tier supports up to zoom 7; 512px tiles at z=7 map 1:1 to z=8 viewport (65536px world)!
+        const rz = 7;
+        const maxRadarTile = Math.pow(2, rz) - 1;
+        const rxMin = Math.max(0, Math.floor(vp.left0 / 512));
+        const rxMax = Math.min(maxRadarTile, Math.floor((vp.left0 + vp.w) / 512));
+        const ryMin = Math.max(0, Math.floor(vp.top0 / 512));
+        const ryMax = Math.min(maxRadarTile, Math.floor((vp.top0 + vp.h) / 512));
+
+        const rainLayer = document.getElementById('radarRainLayer');
+        rainLayer.innerHTML = '';
+        for (let ty = ryMin; ty <= ryMax; ty++) {
+          for (let tx = rxMin; tx <= rxMax; tx++) {
+            const img = document.createElement('img');
+            img.className = 'radar-tile-512';
+            img.alt = '';
+            img.style.left = Math.round(tx * 512 - vp.left0) + 'px';
+            img.style.top = Math.round(ty * 512 - vp.top0) + 'px';
+            img.src = `${radarHost}${latestRadarFrame.path}/512/${rz}/${tx}/${ty}/2/1_1.png`;
+            rainLayer.appendChild(img);
+          }
+        }
+
+        const dt = new Date(latestRadarFrame.time * 1000);
+        const hh = String(dt.getHours()).padStart(2, '0');
+        const mm = String(dt.getMinutes()).padStart(2, '0');
+        document.getElementById('radarTimeBadge').textContent = `Frissítve: ${hh}:${mm}`;
+      }
+
+      async function fetchRadarMaps() {
+        try {
+          const res = await fetch('https://api.rainviewer.com/public/weather-maps.json');
+          if (!res.ok) return;
+          const json = await res.json();
+          if (!json || !json.radar) return;
+          radarHost = json.host || 'https://tilecache.rainviewer.com';
+          const past = Array.isArray(json.radar.past) ? json.radar.past : [];
+          if (past.length === 0) return;
+
+          latestRadarFrame = past[past.length - 1];
+          renderLatestRadarOverlay();
+        } catch (_) {
+          // Keep previous radar snapshot or base map gracefully
+        }
+      }
+
+      document.getElementById('blockRadar').addEventListener('click', (e) => {
+        e.stopPropagation(); // Don't rotate background wallpaper when tapping radar card
+      });
+
+      window.addEventListener('resize', () => {
+        renderRadarBaseAndPins();
+        renderLatestRadarOverlay();
+      });
+
+      // 5. BACKGROUND PHOTOS (Wikimedia Commons Featured Landscapes, free & CORS-enabled)
+      let photoList = [];
+      let photoIdx = -1;
+      let activeLayer = 'A';
+      let lastPhotoSwitch = Date.now();
+
+      async function loadPhotoList() {
+        try {
+          const url =
+            'https://commons.wikimedia.org/w/api.php?action=query&generator=search' +
+            '&gsrsearch=filetype:bitmap%20incategory:Featured_pictures_of_landscapes' +
+            '&gsrnamespace=6&gsrlimit=45&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1280&format=json&origin=*';
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('WM HTTP ' + res.status);
+          const data = await res.json();
+          const pages = Object.values((data && data.query && data.query.pages) || {});
+          const parsed = [];
+          for (const p of pages) {
+            const ii = p.imageinfo && p.imageinfo[0];
+            if (!ii || !ii.thumburl) continue;
+            if (ii.width && ii.height && ii.width >= ii.height && (ii.width / ii.height) <= 2.3) {
+              const rawTitle = (p.title || '').replace(/^File:/, '').replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+              const rawArtist = ii.extmetadata && ii.extmetadata.Artist ? ii.extmetadata.Artist.value.replace(/<[^>]+>/g, '').trim() : '';
+              const shortArtist = rawArtist.split('\n')[0].slice(0, 38);
+              parsed.push({
+                url: ii.thumburl,
+                title: rawTitle.slice(0, 65),
+                credit: shortArtist ? 'Photo by ' + shortArtist : 'Wikimedia Commons'
+              });
+            }
+          }
+          // Shuffle randomly (matching DAKboard random photo order)
+          for (let i = parsed.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [parsed[i], parsed[j]] = [parsed[j], parsed[i]];
+          }
+          if (parsed.length > 0) {
+            photoList = parsed;
+            showNextPhoto();
+          }
+        } catch (err) {
+          // Keeps built-in SVG mountain silhouette fallback cleanly
+        }
+      }
+
+      function showNextPhoto() {
+        if (photoList.length === 0) return;
+        photoIdx = (photoIdx + 1) % photoList.length;
+        const item = photoList[photoIdx];
+
+        const nextId = activeLayer === 'A' ? 'bgLayerB' : 'bgLayerA';
+        const prevId = activeLayer === 'A' ? 'bgLayerA' : 'bgLayerB';
+        const nextEl = document.getElementById(nextId);
+        const prevEl = document.getElementById(prevId);
+
+        const preloader = new Image();
+        preloader.onload = () => {
+          nextEl.src = item.url;
+          nextEl.classList.add('active');
+          prevEl.classList.remove('active');
+          activeLayer = activeLayer === 'A' ? 'B' : 'A';
+          document.getElementById('photoTitleText').textContent = item.title;
+          document.getElementById('photoCreditText').textContent = item.credit;
+          lastPhotoSwitch = Date.now();
+        };
+        preloader.src = item.url;
+      }
+
+      function updateProgressBar() {
+        const elapsed = (Date.now() - lastPhotoSwitch) / 1000;
+        const pct = Math.min(100, (elapsed / CONFIG.photoChangeSec) * 100);
+        document.getElementById('photoProgress').style.width = pct + '%';
+        if (elapsed >= CONFIG.photoChangeSec && photoList.length > 0) {
+          showNextPhoto();
+        }
+      }
+
+      // Click / touch anywhere rotates background photo (matching DAKboard Click/Touch to Rotate)
+      document.getElementById('canvas').addEventListener('click', () => {
+        showNextPhoto();
+      });
+
+      // Hydrate from cache immediately if present
+      const cachedW = localStorage.getItem('fire_weather_cache');
+      if (cachedW) {
+        try { renderWeather(JSON.parse(cachedW)); } catch (_) {}
+      }
+      const cachedBins = localStorage.getItem('fire_gyhg_cache');
+      if (cachedBins) {
+        try { binSchedule = JSON.parse(cachedBins); } catch (_) {}
+      }
+
+      // Start intervals
+      updateClock();
+      setInterval(updateClock, 1000);
+      setInterval(updateProgressBar, 500);
+
+      fetchGyhgSchedule();
+      setInterval(fetchGyhgSchedule, 12 * 60 * 60 * 1000);
+
+      fetchWeather();
+      setInterval(fetchWeather, CONFIG.weatherRefreshMs);
+
+      renderRadarBaseAndPins();
+      fetchRadarMaps();
+      setInterval(fetchRadarMaps, CONFIG.radarRefreshMs);
+
+      loadPhotoList();
+    })();
+  </script>
+</body>
+</html>
