@@ -1900,6 +1900,11 @@
         showNextPhoto();
       });
 
+      // Weather FX state declared before cache hydration to avoid TDZ
+      let lastLiveWeatherCode = null;
+      let activeWeatherFxMode = 'none';
+      let lastRainRenderKey = '';
+
       // Hydrate from cache immediately if present
       const cachedW = localStorage.getItem('fire_weather_cache');
       if (cachedW) {
@@ -1928,10 +1933,6 @@
       loadPhotoList();
 
       // 7. LIVE WEATHER SCREEN EFFECTS (Static glass raindrops, storm glass, gentle snowfall)
-      let lastLiveWeatherCode = null;
-      let activeWeatherFxMode = 'none';
-      let lastRainRenderKey = '';
-
       function getWeatherFxOverride() {
         const hash = (window.location.hash || '').toLowerCase();
         const search = (window.location.search || '').toLowerCase();
